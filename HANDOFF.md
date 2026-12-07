@@ -11,25 +11,82 @@ engineering log and still worth reading for the bugs it records.
 
 ---
 
-## The size ceiling, still
+## December 2026 — Time 2 memory check for the in-game cards
 
-**`text + data + bss` must be under 65,535 bytes.** The firmware stores it in
-a 16-bit field; the 128 KB figure PebbleOS 4.33.2 quotes is the packed
-image, not this. Going over fails at the last build step with
-`struct.error: 'H' format requires 0 <= number <= 65535`.
+The current game has 209,320 bytes free for additional resources. How much RAM it can
+spare during play is still unknown. The cards need a linked size and a peak heap
+measurement on a Time 2 with every game feature enabled. [Issue
+#6](https://github.com/killdano/license-revoked/issues/6)
+
+| Time 2 measurement | Bytes | How to interpret it |
+| --- | ---: | --- |
+| Resource pack | 52,824 of 262,144 | 209,320 bytes available for resources, including any card code stored there. |
+| SDK image footprint | 65,575 of 131,072 | The build estimates 65,497 bytes available before runtime allocations. |
+| Packaged virtual image | 65,582 | Decoded from the Time 2 binary. The SDK 4.44 build uses header version 0x10.01, whose size fields extend past 65,535. |
+| Current AppMessage buffers | 0 requested | The app opens no inbox or outbox. Its packaged message-key dictionary is empty. |
+
+The baseline is `main` at `17ec156`, version 0.6.0. To repeat the check, open the
+Build job’s **EMERY APP MEMORY USAGE** report. Its **pbw** artifact includes the
+commit in `build-info.json`. Inside the PBW, compare `emery/manifest.json` with the
+length of `emery/app_resources.pbpack` and read `virtual_size_total` from
+`emery/pebble-app.bin` with the PebbleOS header reader. The SDK's ELF section sum and
+the packaged field above measure different things. [Build and
+artifact](https://github.com/killdano/license-revoked/actions/runs/47303963565) ·
+[PebbleOS header
+reader](https://github.com/coredevices/PebbleOS/blob/7416f78a1dc6d00d91f42a28c68918ae92bcfbbc/tools/app_header.py)
+
+### Measuring the remaining RAM
+
+Record the firmware version and minimum free heap on a Time 2 with sound playing.
+Sample the street, an interior and the pause menu. The game allocates its window,
+layer and timer at runtime. The SDK estimate above precedes those allocations.
+
+There was no buildable shared-card revision to size on December 7. When one is
+available, measure the linked code, card state, largest decoded image and buffers that
+coexist during receipt and drawing. For scale, a 41 × 41 image at one byte per pixel
+takes 1,681 bytes before row padding and metadata. A trial with a 3,072-byte inbox and
+a 96-byte outbox would request another 3,168 bytes before SDK overhead.
+
+Size each direction from its largest encoded dictionary. Check the corresponding
+`app_message_inbox_size_maximum()` or `app_message_outbox_size_maximum()`, then verify
+the buffers open successfully. On the watch, measure the peak while a message arrives
+over a music card, the heap recovered on dismissal, and the minimum over repeated
+opens. If the cards cannot fit with every game feature present, Dan asked to close #6
+as not planned.
+
+### Routing and controls to try if the memory check passes
+
+The Android port runs the game locally. It provides no card feed to the watch. The
+watch game has its own UUID. Verify the phone bridge can target that UUID while the
+game is in front, deliver a message once, and receive acknowledgements. Check music
+metadata and controls through the Pebble phone app's music source. This would involve
+License Revoked, the shared cards library and whichever MirrorMsg/Dash companion owns
+the sender if routing needs a change.
+
+For an input trial, start the music swipe at bottom centre, clear of the zoom edge on
+either mirror setting. The floating stick already accepts a touch there. A short or
+sideways drag should still move the player. Verify that a recognised upward swipe
+releases the stick, that card gestures stay within the overlay, and that dismissing it
+restores both touch and button controls. Bluetooth delivery, peak heap, and the feel
+of this gesture require a watch and phone.
+
+## September 2026 — historical size measurements
+
+The toolchain at the time stored the virtual image size in 16 bits. Its 65,535-byte
+ceiling drove the options below. SDK 4.44 packages a wider field, as measured above.
+Keep every current game feature when investigating #6.
+
+To inspect the ELF locally, use the SDK's copy of `arm-none-eabi-size`.
 
 ```sh
 find ~/.local/share/pebble-sdk -name arm-none-eabi-size    # not on PATH
 <that> build/emery/pebble-app.elf
 ```
 
-`update.sh` prints this and warns within 1 KB.
-
-**Current state, measured with a modern GCC (the SDK's is roughly 9%
-bigger): 60,090.** The as-received build measured 59,629 the same way with
-the owner reporting 600–800 real bytes of margin, so the shipped
-configuration should land a few hundred bytes under. **Build it and read
-the number.** If it is over:
+`update.sh` also prints the ELF size. At the time, a modern GCC measured 60,090 bytes,
+compared with 59,629 for the as-received build. The older SDK compiler produced
+roughly 9% more code, and the owner reported 600–800 bytes of margin on the
+as-received build. Earlier size experiments included the following.
 
 1. `-DWR_TAXI=0` in `wscript` — about 700 bytes.
 2. `-flto` — saved 750 on a host link; untested against the SDK's linker.
