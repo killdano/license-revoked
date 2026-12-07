@@ -1,4 +1,4 @@
-# Build and run Wrist Revoked on a desktop against a stub Pebble SDK.
+# Build and run License Revoked on a desktop against a stub Pebble SDK.
 # Everything here runs the real simulation headless - no watch required.
 #
 #   make check     the whole suite (this is the one to run)
