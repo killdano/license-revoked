@@ -1,4 +1,4 @@
-// Host-side stub of just the Pebble SDK surface Wrist Revoked touches.
+// Host-side stub of just the Pebble SDK surface License Revoked touches.
 // Used only to compile-check the game on a desktop. Not shipped.
 #pragma once
 #include <stdint.h>

@@ -526,7 +526,7 @@ names (`shop_enter`, `ROOM_W`) are macros for the harnesses.
 ## Build
 
 ```sh
-cd wrist-revoked
+cd license-revoked
 pebble build
 pebble install --emulator emery      # or --cloudpebble for a real watch
 ```

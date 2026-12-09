@@ -2,7 +2,7 @@
 #define KEY_RESIDENTS 7   // persistent storage: the secret island's population
 
 // ---------------------------------------------------------------------------
-// Wrist Revoked
+// License Revoked
 //
 // Controls:
 //   Touch          virtual analogue stick - forward, reverse, strafe.

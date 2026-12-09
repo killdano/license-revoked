@@ -9,7 +9,7 @@ build as the first real test.
 ## The app
 
 ```sh
-cd wrist-revoked
+cd license-revoked
 pebble build
 pebble install --emulator emery
 ```

@@ -2,7 +2,7 @@
 #include <pebble.h>
 
 // ---------------------------------------------------------------------------
-// Wrist Revoked - shared header
+// License Revoked - shared header
 //
 // Units:
 //   World positions are int32 "subunits". 256 subunits = 1 city tile.
