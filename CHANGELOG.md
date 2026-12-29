@@ -4,6 +4,8 @@
 
 <!-- One line per user-visible change, in plain words. -->
 
+- The Time 2 cash counter has bolder arcade digits and a green dollar sign.
+
 ## 0.7 (2026-12-08)
 
 - Now plays on the Pebble Round 2, with its health, wanted level, ammo and zoom bars curved around the round screen.
