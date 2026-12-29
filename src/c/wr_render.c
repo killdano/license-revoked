@@ -782,6 +782,44 @@ static GPoint hud_polar(int32_t a, int32_t r) {
 }
 #endif
 
+#if !WR_ANDROID && !WR_ROUND
+// Time 2 cash counter. Fixed-width 7x11 figures and a mint dollar sign.
+// Bits 7..1 are the face. Bit 8 and bit 0 leave room for the black outline.
+// Draw on the frame we already own, before the SDK draws the rest of the HUD.
+static void cash_digits(void) {
+  static const uint8_t glyph[11][11] = {
+    {124,254,198,198,198,198,198,198,198,254,124}, // 0
+    { 24, 56,120, 24, 24, 24, 24, 24, 24,126,126},
+    {124,254,198,  6, 14, 60,120,224,192,254,254},
+    {252,254,  6,  6, 60, 62,  6,  6,  6,254,252},
+    { 12, 28, 60,108,204,204,254,254, 12, 12, 12},
+    {254,254,192,192,252,254,  6,  6,  6,254,252},
+    { 60,124,224,192,252,254,198,198,198,254,124},
+    {254,254,  6, 14, 12, 28, 24, 56, 48, 48, 48},
+    {124,254,198,198,124,254,198,198,198,254,124},
+    {124,254,198,198,198,254,126,  6, 14,124,120},
+    { 16,124,254,208,240,124, 30, 22,254,124, 16}  // $
+  };
+  char digits[6];  // '$' plus at most five decimal digits (cash is uint16_t)
+  digits[0] = '0' + 10;
+  int n = 1 + gfx_utoa(digits + 1, 5, g_p.cash);
+  for (int y = -1; y <= 11; y++) {
+    uint8_t *px = gbitmap_get_data_row_info(s_fb, 18 + y).data + (SCR_W - n * 9) / 2;
+    for (int i = 0; i < n; i++) {
+      const uint8_t *g = glyph[digits[i] - '0'];
+      unsigned face = (unsigned)y < 11 ? g[y] : 0;
+      unsigned edge = (face << 1) | (face >> 1);
+      if (y > 0) edge |= g[y-1];
+      if (y < 10) edge |= g[y+1];
+      for (int bit = 256; bit; bit >>= 1, px++) {
+        if (face & bit) *px = i ? ARGB(3,3,3) : ARGB(1,3,2);
+        else if (edge & bit) *px = ARGB(0,0,0);
+      }
+    }
+  }
+}
+#endif
+
 WR_PART static void draw_hud(GContext *ctx) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   // No bar at all. Dithering it still cluttered the readouts sitting on it,
@@ -839,6 +877,7 @@ WR_PART static void draw_hud(GContext *ctx) {
 
   // Money: what you have, and indoors what you have put down.
   {
+#if WR_ANDROID
     char line[12]; int n = 0;
     line[n++] = '$';
     n += gfx_utoa(line + n, 8, g_p.cash);
@@ -846,6 +885,7 @@ WR_PART static void draw_hud(GContext *ctx) {
     // Top centre, between the stars and the health bar: the weapon name
     // owns the top-left corner.
     hud_text(ctx, line, FONT_KEY_GOTHIC_18_BOLD, 64, 12, 72, 20, GColorWhite);
+#endif
     // A room's own HUD - the store's PAID line, the club's meter - is the
     // room's to draw.
     if (g_p.inside) domain_call(DOP_DRAW_HUD, (int)(intptr_t)ctx);
@@ -1753,6 +1793,9 @@ void render_frame(GContext *ctx, GRect bounds) {
     }
   }
 
+#if !WR_ANDROID && !WR_ROUND
+  cash_digits();
+#endif
   graphics_release_frame_buffer(ctx, s_fb);
   s_fb = NULL;
 
